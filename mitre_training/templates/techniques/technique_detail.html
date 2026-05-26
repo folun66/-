@@ -1,0 +1,100 @@
+﻿{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .cyber-wrapper { background-color: #0d1117; color: #c9d1d9; padding: 20px; border-radius: 10px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.5); }
+    .cyber-title { color: #58a6ff; text-shadow: 0 0 10px rgba(88, 166, 255, 0.4); border-bottom: 2px solid #238636; padding-bottom: 10px; }
+    .cyber-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
+    .nav-tabs .nav-link { color: #8b949e; border: 1px solid transparent; border-radius: 8px 8px 0 0; transition: 0.3s; }
+    .nav-tabs .nav-link:hover { color: #58a6ff; border-color: #30363d; }
+    .nav-tabs .nav-link.active { background-color: #161b22; color: #3fb950; border-color: #30363d #30363d #161b22; text-shadow: 0 0 5px rgba(63, 185, 80, 0.5); }
+    .text-theory { color: #d2a8ff; }
+    .btn-neon-green { background: transparent; border: 1px solid #3fb950; color: #3fb950; text-transform: uppercase; font-weight: bold; transition: 0.3s; }
+    .btn-neon-green:hover { background: #3fb950; color: #0d1117; box-shadow: 0 0 15px rgba(63, 185, 80, 0.6); }
+    .btn-neon-red { background: transparent; border: 1px solid #f85149; color: #f85149; text-transform: uppercase; font-weight: bold; transition: 0.3s; }
+    .btn-neon-red:hover { background: #f85149; color: #0d1117; box-shadow: 0 0 15px rgba(248, 81, 73, 0.6); }
+    .tab-pane#test-pane, .tab-pane#test-pane label, .tab-pane#test-pane h5, .tab-pane#test-pane .form-check-label { color: #ffffff !important; }
+    .form-check-input:checked { background-color: #d2a8ff; border-color: #d2a8ff; box-shadow: 0 0 8px #d2a8ff; }
+    .cyber-code { background: #0d1117 !important; border-left: 4px solid #f0883e; color: #ff7b72 !important; }
+</style>
+
+<div class="cyber-wrapper mt-3">
+    <div class="mb-4">
+        <h2 class="cyber-title"><i class="fas fa-biohazard"></i> {{ technique.technique_id }} : {{ technique.name }}
+            {% if progress and progress.test_completed %}
+                <span class="badge bg-success ms-2">Тема пройдена</span>
+            {% elif progress and progress.test_score %}
+                <span class="badge bg-warning text-dark ms-2">Тест: {{ progress.test_score }} баллов</span>
+            {% endif %}
+        </h2>
+    </div>
+
+    <ul class="nav nav-tabs" id="techniqueTab" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="desc-tab" data-bs-toggle="tab" data-bs-target="#desc-pane" type="button" role="tab">Описание</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="test-tab" data-bs-toggle="tab" data-bs-target="#test-pane" type="button" role="tab">Тестирование</button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="labs-tab" data-bs-toggle="tab" data-bs-target="#labs-pane" type="button" role="tab">Лабораторные</button>
+        </li>
+    </ul>
+
+    <div class="tab-content mt-4" id="techniqueTabContent">
+        <div class="tab-pane fade show active" id="desc-pane" role="tabpanel">
+            <div class="card cyber-card p-4">
+                {% if technique.description %}<p class="lead">{{ technique.description|linebreaks }}</p><hr style="border-color: #30363d;">{% endif %}
+                {% if technique.theory_what %}<h4 class="text-theory mt-3">Что это такое?</h4><p>{{ technique.theory_what|linebreaks }}</p>{% endif %}
+                {% if technique.theory_how %}<h4 class="text-theory mt-4">Как это работает?</h4><p>{{ technique.theory_how|linebreaks }}</p>{% endif %}
+                {% if technique.theory_examples %}<h4 class="text-theory mt-4">Примеры реализации</h4><p>{{ technique.theory_examples|linebreaks }}</p>{% endif %}
+                {% if technique.theory_defense %}<h4 class="text-theory mt-4">Методы защиты</h4><p>{{ technique.theory_defense|linebreaks }}</p>{% endif %}
+            </div>
+        </div>
+        
+        <div class="tab-pane fade" id="test-pane" role="tabpanel">
+            <div class="card cyber-card p-4">
+                {% if questions %}
+                    <form method="POST" action="{% url 'test_submit' technique.id %}">
+                        {% csrf_token %}
+                        {% for q in questions %}
+                            <div class="mb-4 p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid #30363d;">
+                                <h5 class="mb-3 text-info">Вопрос {{ forloop.counter }}: {{ q.text }}</h5>
+                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_A" value="A" required><label class="form-check-label" for="q_{{ q.id }}_A">{{ q.option_a }}</label></div>
+                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_B" value="B" required><label class="form-check-label" for="q_{{ q.id }}_B">{{ q.option_b }}</label></div>
+                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_C" value="C" required><label class="form-check-label" for="q_{{ q.id }}_C">{{ q.option_c }}</label></div>
+                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_D" value="D" required><label class="form-check-label" for="q_{{ q.id }}_D">{{ q.option_d }}</label></div>
+                            </div>
+                        {% endfor %}
+                        <button type="submit" class="btn btn-neon-green w-100 mt-2">Проверить ответы</button>
+                    </form>
+                {% else %}
+                    <p class="text-muted text-center my-4">Сектор чист. Вопросы еще не загружены.</p>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="labs-pane" role="tabpanel">
+            <div class="card cyber-card p-4">
+                {% if technique.lab_scenario or technique.lab_task %}
+                    {% if technique.lab_scenario %}<h4 style="color: #ff7b72;">Брифинг сценария:</h4><p>{{ technique.lab_scenario|linebreaks }}</p>{% endif %}
+                    {% if technique.lab_code %}<h5 class="text-info mt-4">Исследуемый уязвимый код:</h5><pre class="cyber-code p-3 rounded"><code>{{ technique.lab_code }}</code></pre>{% endif %}
+                    {% if technique.lab_task %}<h5 class="mt-4" style="color: #f0883e;">Задача оператора:</h5><p>{{ technique.lab_task|linebreaks }}</p>{% endif %}
+                    
+                    <form method="POST" action="{% url 'lab_submit' technique.id %}" class="mt-5 p-3 rounded" style="border: 1px solid #f85149; background: rgba(248,81,73,0.05);">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="lab_answer" class="form-label text-light font-monospace">Введи полученный флаг (Payload):</label>
+                            <input type="text" class="form-control bg-dark text-light border-danger" id="lab_answer" name="lab_answer" required placeholder="flag{...} или код">
+                        </div>
+                        <button type="submit" class="btn btn-neon-red">Инжект решения</button>
+                    </form>
+                {% else %}
+                    <p class="text-muted text-center my-4">Виртуальная лаборатория пока не развернута администратором.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

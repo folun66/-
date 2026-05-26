@@ -1,0 +1,48 @@
+﻿{% extends 'base.html' %}
+{% block content %}
+<div class="mb-4">
+    <a href="/" class="btn btn-outline-secondary">&larr; Вернуться на главную</a>
+</div>
+
+<div class="card bg-dark border-secondary shadow mb-5">
+    <div class="card-body p-4">
+        <h1 class="text-warning fw-bold mb-1">{{ story.title }}</h1>
+        <p class="text-secondary mb-4"><i class="bi bi-calendar-event"></i> Год инцидента: {{ story.year }}</p>
+
+        <h4 class="text-info mt-4 border-bottom border-secondary pb-2">Предыстория</h4>
+        <p class="text-light" style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.6;">{{ story.background }}</p>
+
+        <h4 class="text-info mt-4 border-bottom border-secondary pb-2">Как это было</h4>
+        <p class="text-light" style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.6;">{{ story.what_happened }}</p>
+
+        <h4 class="text-info mt-4 border-bottom border-secondary pb-2">Последствия</h4>
+        <p class="text-light" style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.6;">{{ story.impact }}</p>
+    </div>
+</div>
+
+{% if story.mitretechnique_set.all %}
+    <div class="mb-5">
+        <h3 class="text-danger fw-bold mb-3"><span class="me-2">⚡</span>Изучить техники из этой истории:</h3>
+        <div class="row g-4">
+            {% for tech in story.mitretechnique_set.all %}
+            <div class="col-md-6">
+                <div class="card h-100 bg-black border-danger shadow-sm" style="transition: transform 0.2s;">
+                    <div class="card-body d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <h5 class="card-title text-warning fw-bold mb-0">{{ tech.technique_id }}</h5>
+                            <span class="badge bg-secondary">{{ tech.tactic.name }}</span>
+                        </div>
+                        <h6 class="text-info mb-3">{{ tech.name }}</h6>
+                        <p class="card-text text-muted small flex-grow-1">{{ tech.description|truncatewords:20 }}</p>
+                        <a href="{% url 'technique_detail' tech.id %}" class="btn btn-outline-danger w-100 fw-bold font-monospace mt-3">
+                            ПЕРЕЙТИ К ТЕХНИКЕ >_
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

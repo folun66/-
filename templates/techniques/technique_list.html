@@ -1,0 +1,39 @@
+﻿{% extends 'base.html' %}
+{% block content %}
+<h1 class="mb-4 text-warning">Матрица техник MITRE ATT&CK</h1>
+{% for tactic in tactics %}
+    <div class="card mb-4">
+        <div class="card-header bg-dark border-bottom border-secondary">
+            <h3 class="mb-0 text-info">{{ tactic.external_id }}: {{ tactic.name }}</h3>
+            <small class="text-muted">{{ tactic.description }}</small>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                {% for technique in tactic.mitretechnique_set.all %}
+                    <div class="col-md-4 mb-3">
+                        <div class="card h-100">
+                            <div class="card-body d-flex flex-column">
+                                <h5 class="card-title text-warning">{{ technique.technique_id }}</h5>
+                                <h6 class="card-subtitle mb-2 text-white">{{ technique.name }}</h6>
+                                <p class="card-text text-muted small">{{ technique.description|truncatewords:20 }}</p>
+                                <div class="mt-auto d-flex justify-content-between align-items-center">
+                                    <a href="{% url 'technique_detail' technique.id %}" class="btn btn-sm btn-outline-primary">Изучить</a>
+                                    {% if user.is_authenticated %}
+                                        {% if technique.progress.is_fully_complete %}<span class="badge bg-success">✅ Изучена</span>
+                                        {% elif technique.progress %}<span class="badge bg-warning text-dark">🔄 В процессе</span>
+                                        {% else %}<span class="badge bg-secondary">⬜ Не изучена</span>{% endif %}
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                {% empty %}
+                    <div class="col-12"><p class="text-muted">Нет техник для этой тактики.</p></div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% empty %}
+    <p>Тактик не найдено. Добавьте их через панель администратора.</p>
+{% endfor %}
+{% endblock %}

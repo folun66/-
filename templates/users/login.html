@@ -1,0 +1,47 @@
+﻿{% extends 'base.html' %}
+
+{% block content %}
+<div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+    <div class="col-md-5">
+        <div class="card shadow-lg border-info" style="background: rgba(1, 4, 9, 0.85);">
+            <div class="card-body p-5">
+                <div class="text-center mb-4">
+                    <h2 class="text-info font-monospace fw-bold mb-2">>_ АВТОРИЗАЦИЯ</h2>
+                    <p class="text-secondary small">Введите учетные данные для доступа к системе</p>
+                </div>
+
+                {% if form.errors %}
+                    <div class="alert alert-danger font-monospace small mb-4">
+                        [ERROR] Неверный логин или пароль. Доступ запрещен.
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    
+                    <div class="mb-4">
+                        <label class="form-label text-secondary font-monospace">Логин (Username):</label>
+                        <input type="text" name="username" class="form-control font-monospace" placeholder="root" required autofocus>
+                    </div>
+                    
+                    <div class="mb-5">
+                        <label class="form-label text-secondary font-monospace">Пароль (Password):</label>
+                        <input type="password" name="password" class="form-control font-monospace" placeholder="********" required>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-info w-100 font-monospace fw-bold py-2 shadow-sm" style="letter-spacing: 2px;">
+                        ИНИЦИАЛИЗИРОВАТЬ ВХОД
+                    </button>
+                    
+                    <input type="hidden" name="next" value="{{ next }}">
+                </form>
+
+                <div class="text-center mt-4 pt-3 border-top border-secondary">
+                    <span class="text-secondary small">Нет учетной записи? </span>
+                    <a href="/users/register/" class="text-warning text-decoration-none small fw-bold">Получить доступ</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

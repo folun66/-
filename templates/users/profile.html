@@ -1,0 +1,30 @@
+﻿{% extends 'base.html' %}
+{% block content %}
+<h1 class="mb-4 text-warning">Личный кабинет</h1>
+<div class="row">
+    <div class="col-md-4 mb-4">
+        <div class="card p-3">
+            <h4 class="text-info">{{ user.username }}</h4>
+            <p>Пройдено тестов: {{ completed_tests }} из {{ total_techniques }}</p>
+        </div>
+    </div>
+    <div class="col-md-8 mb-4">
+        <div class="card mb-4 p-3">
+            <h4 class="text-warning">Прогресс по техникам</h4>
+            <table class="table table-dark">
+                <tr><th>ID</th><th>Техника</th><th>Теория</th><th>Тест</th><th>Лаб.</th><th>Статус</th></tr>
+                {% for item in techniques_progress %}
+                <tr>
+                    <td>{{ item.technique.technique_id }}</td>
+                    <td><a href="{% url 'technique_detail' item.technique.id %}" class="text-white">{{ item.technique.name }}</a></td>
+                    <td>{{ item.theory_done }}/{{ item.theory_total }}</td>
+                    <td>{% if item.test_done %}✅{% else %}❌{% endif %}</td>
+                    <td>{% if item.lab_done %}✅{% else %}❌{% endif %}</td>
+                    <td>{% if item.is_complete %}<span class="badge bg-success">Освоена</span>{% else %}<span class="badge bg-warning text-dark">В процессе</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}
