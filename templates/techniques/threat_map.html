@@ -1,116 +1,52 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% block content %}
-<style>
-    /* Базовые стили полос графика */
-    .css-bar { height: 30px; border-radius: 6px; box-shadow: inset 0 2px 4px rgba(0,0,0,0.6); background: rgba(1, 4, 9, 0.8) !important; border: 1px solid rgba(255,255,255,0.08); }
-    .progress-bar { font-size: 0.9rem; font-weight: 700; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
-    .year-label { font-size: 1rem; font-weight: 600; }
-
-    /* CSS ТРЮК: ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК БЕЗ JS */
-    input[type="radio"] { display: none; }
-    
-    /* Стили кнопок-вкладок */
-    .tab-label { cursor: pointer; font-family: 'Fira Code', monospace; padding: 12px 30px; border-radius: 8px; font-weight: 700; transition: all 0.3s ease; text-transform: uppercase; border: 2px solid transparent; }
-    .label-red { border-color: #ff3366; color: #ff3366; background: rgba(255,51,102,0.1); }
-    .label-blue { border-color: #00e6e6; color: #00e6e6; background: rgba(0,230,230,0.1); }
-    
-    /* Состояние кнопок при выборе */
-    #tab-red:checked ~ .tabs-header .label-red { background: #ff3366; color: white; box-shadow: 0 0 20px rgba(255,51,102,0.5); }
-    #tab-blue:checked ~ .tabs-header .label-blue { background: #00e6e6; color: black; box-shadow: 0 0 20px rgba(0,230,230,0.5); }
-    
-    /* Скрытие/Показ контента */
-    .tab-content { display: none; animation: fadeIn 0.4s ease-in-out; }
-    #tab-red:checked ~ .content-container .content-red { display: block; }
-    #tab-blue:checked ~ .content-container .content-blue { display: block; }
-    
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-</style>
-
-<div class="mb-4">
-    <h2 class="text-warning font-monospace fw-bold"><span class="me-2">📊</span>АНАЛИТИКА: АТАКА И ЗАЩИТА</h2>
-    <p class="text-secondary">Интерактивная сводка по методам Red Team и инструментам Blue Team.</p>
-</div>
-
-<div>
-    <input type="radio" id="tab-red" name="team-tabs" checked>
-    <input type="radio" id="tab-blue" name="team-tabs">
-
-    <div class="tabs-header d-flex justify-content-center gap-4 mb-4">
-        <label for="tab-red" class="tab-label label-red shadow-sm"><span class="me-2">⚔️</span>RED TEAM (Атака)</label>
-        <label for="tab-blue" class="tab-label label-blue shadow-sm"><span class="me-2">🛡️</span>BLUE TEAM (Защита)</label>
+<section class="threat-map-hero mb-4">
+    <div>
+        <span class="hero-kicker">MITRE ATT&CK Threat Map</span>
+        <h1>Карта угроз</h1>
+        <p>Карта показывает техники как узлы атаки: чем ярче карточка, тем чаще техника встречается в хрониках. Стрелки помогают читать угрозы как маршрут, а не как таблицу.</p>
     </div>
+    <div class="threat-actions">
+        <a href="{% url 'stories:story_list' %}" class="btn btn-outline-warning">Хроники атак</a>
+        <a href="{% url 'techniques:technique_list' %}" class="btn btn-outline-info">Библиотека</a>
+    </div>
+</section>
 
-    <div class="content-container">
-        <div class="tab-content content-red">
-            <div class="card shadow-lg" style="border-color: #ff3366 !important; background: rgba(22, 27, 34, 0.95) !important;">
-                <div class="card-header bg-black font-monospace border-bottom-0" style="color: #ff3366;">>_ Эволюция векторов атак (2016 — 2026)</div>
-                <div class="card-body p-4">
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2016: Ботнеты и DDoS (T1498)</span><span class="text-muted font-monospace fw-bold">3,200 инцидентов</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 25%; background: linear-gradient(90deg, #b31b34, #ff3366);">25%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2018: Атаки на цепочки поставок (T1195)</span><span class="text-muted font-monospace fw-bold">5,800 инцидентов</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 40%; background: linear-gradient(90deg, #b31b34, #ff3366);">40%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2020: Массовый фишинг (T1566)</span><span class="text-muted font-monospace fw-bold">9,150 инцидентов</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 55%; background: linear-gradient(90deg, #b31b34, #ff3366);">55%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2022: Эксплуатация 0-day (T1190)</span><span class="text-muted font-monospace fw-bold">12,420 инцидентов</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 70%; background: linear-gradient(90deg, #b31b34, #ff3366);">70%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2024: Эпидемия шифровальщиков (T1486)</span><span class="text-muted font-monospace fw-bold">15,800 инцидентов</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 85%; background: linear-gradient(90deg, #b31b34, #ff3366); box-shadow: 0 0 10px rgba(255,51,102,0.3);">85%</div></div></div>
-                    <div class="mb-0"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2026: ИИ-генерация эксплойтов</span><span class="text-muted font-monospace fw-bold">19,500+ инцидентов</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 100%; background: linear-gradient(90deg, #b31b34, #ff3366); box-shadow: 0 0 15px rgba(255, 51, 102, 0.6);">100%</div></div></div>
-                </div>
-            </div>
+<section class="threat-board card mb-4">
+    <div class="threat-board-head">
+        <div>
+            <span class="hero-kicker">Attack Board</span>
+            <h2>Матрица маршрутов</h2>
+            <p>Узлы сгруппированы по порядку тактик MITRE. Нажмите на карточку, чтобы открыть обучение по технике.</p>
         </div>
-
-        <div class="tab-content content-blue">
-            <div class="card shadow-lg" style="border-color: #00e6e6 !important; background: rgba(22, 27, 34, 0.95) !important;">
-                <div class="card-header bg-black font-monospace border-bottom-0" style="color: #00e6e6;">>_ Внедрение защитных мер (Mitigations)</div>
-                <div class="card-body p-4">
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2016: Базовые антивирусы (AV)</span><span class="text-muted font-monospace fw-bold">Низкая эффективность</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 25%; background: linear-gradient(90deg, #008080, #00e6e6); color: black !important;">25%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2018: Сегментация сетей (M1030)</span><span class="text-muted font-monospace fw-bold">Среднее покрытие</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 40%; background: linear-gradient(90deg, #008080, #00e6e6); color: black !important;">40%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2020: Массовое внедрение MFA (M1032)</span><span class="text-muted font-monospace fw-bold">Значительный рост</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 60%; background: linear-gradient(90deg, #008080, #00e6e6); color: black !important;">60%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2022: Системы EDR / XDR</span><span class="text-muted font-monospace fw-bold">Высокий стандарт</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 75%; background: linear-gradient(90deg, #008080, #00e6e6); color: black !important;">75%</div></div></div>
-                    <div class="mb-4"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2024: Архитектура Zero Trust (ZTA)</span><span class="text-muted font-monospace fw-bold">Отраслевой тренд</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 90%; background: linear-gradient(90deg, #008080, #00e6e6); color: black !important; box-shadow: 0 0 10px rgba(0,230,230,0.3);">90%</div></div></div>
-                    <div class="mb-0"><div class="d-flex justify-content-between align-items-center mb-2"><span class="text-light font-monospace year-label">🗓️ 2026: AI-управляемый SOC (Авто-реагирование)</span><span class="text-muted font-monospace fw-bold">Максимальная защита</span></div><div class="progress css-bar"><div class="progress-bar text-start ps-3" style="width: 100%; background: linear-gradient(90deg, #008080, #00e6e6); color: black !important; box-shadow: 0 0 15px rgba(0,230,230,0.6);">100%</div></div></div>
-                </div>
-            </div>
+        <div class="threat-board-stats">
+            <div><strong>{{ total_stories }}</strong><span>хроник</span></div>
+            <div><strong>{{ linked_techniques }}</strong><span>узлов</span></div>
+            <div><strong>{{ coverage_percent }}%</strong><span>покрытие</span></div>
         </div>
     </div>
-</div>
 
-<div class="row mt-5 mb-4">
-    <div class="col-12">
-        <h4 class="text-danger font-monospace mb-3 fw-bold">
-            <span class="me-2" style="animation: blink 2s infinite;">⚠️</span>ЭКСТРЕННАЯ СВОДКА: ZERO-DAY (0-DAY)
-        </h4>
-        <div class="card shadow-lg" style="border-color: #ff3366 !important; background: rgba(22, 27, 34, 0.95) !important;">
-            <div class="card-body p-4 p-lg-5">
-                <h5 class="text-warning font-monospace fw-bold mb-3">> Что такое уязвимость нулевого дня?</h5>
-                <p class="text-light mb-4" style="line-height: 1.7; font-size: 1.05rem;">
-                    <strong>Уязвимость нулевого дня (0-day)</strong> — это критическая брешь в безопасности программного обеспечения, о которой создатель программы еще не знает или для которой еще не успел выпустить исправление (патч). 
-                </p>
-                <p class="text-light mb-4" style="line-height: 1.7; font-size: 1.05rem;">
-                    Название «нулевой день» означает, что у разработчиков было <em>ровно ноль дней</em> на устранение проблемы до того, как хакеры начали её активно использовать. Это самый опасный и дорогой тип киберугроз на черном рынке, так как от них поначалу не спасают даже самые современные антивирусы.
-                </p>
-
-                <div class="mt-5 p-4 rounded" style="background: rgba(1, 4, 9, 0.6); border: 1px solid rgba(255,255,255,0.05);">
-                    <h5 class="text-info font-monospace fw-bold mb-4">> Жизненный цикл атаки:</h5>
-                    
-                    <div class="d-flex mb-3">
-                        <div class="me-3 text-danger fw-bold font-monospace">[ШАГ 1]</div>
-                        <div class="text-light">Злоумышленники находят неизвестную ошибку в популярном коде (например, в Windows, iOS или серверном ПО).</div>
-                    </div>
-                    
-                    <div class="d-flex mb-3">
-                        <div class="me-3 text-danger fw-bold font-monospace">[ШАГ 2]</div>
-                        <div class="text-light">Они создают <strong>эксплойт</strong> — специальную вредоносную программу, которая использует эту уязвимость для незаметного проникновения в систему.</div>
-                    </div>
-                    
-                    <div class="d-flex mb-3">
-                        <div class="me-3 text-danger fw-bold font-monospace">[ШАГ 3]</div>
-                        <div class="text-light">Хакеры тайно атакуют корпорации или обычных пользователей. Системы защиты молчат, так как не знают, как выглядит эта атака.</div>
-                    </div>
-                    
-                    <div class="d-flex">
-                        <div class="me-3 text-info fw-bold font-monospace">[ШАГ 4]</div>
-                        <div class="text-light">Когда атака раскрыта специалистами, разработчики экстренно пишут заплатку. С этого момента уязвимость перестает быть 0-day и получает публичный номер в базе <strong>CVE</strong>.</div>
-                    </div>
-                </div>
+    <div class="threat-node-grid">
+        {% for item in threat_nodes %}
+            <a
+                href="{% url 'techniques:technique_detail' item.technique.id %}"
+                class="threat-node-card {% if item.risk == 'Высокий' %}threat-node-hot{% endif %}"
+            >
+                {% if forloop.first %}
+                    <span class="attack-node-start">Старт</span>
+                {% endif %}
+                <span class="threat-node-check"><i class="bi bi-check2"></i></span>
+                <strong>{{ item.technique.technique_id }}</strong>
+                <b>{{ item.technique.name }}</b>
+                <em>{{ item.technique.tactic.name }}</em>
+                <small>{{ item.story_count }} хроник · {{ item.risk }} риск</small>
+            </a>
+        {% empty %}
+            <div class="empty-board">
+                <p class="text-muted mb-0">Пока нет связанных техник для карты угроз.</p>
             </div>
-        </div>
+        {% endfor %}
     </div>
-</div>
+</section>
+
 {% endblock %}

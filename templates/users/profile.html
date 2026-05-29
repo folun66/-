@@ -1,30 +1,132 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% block content %}
-<h1 class="mb-4 text-warning">Личный кабинет</h1>
-<div class="row">
-    <div class="col-md-4 mb-4">
-        <div class="card p-3">
-            <h4 class="text-info">{{ user.username }}</h4>
-            <p>Пройдено тестов: {{ completed_tests }} из {{ total_techniques }}</p>
-        </div>
+<section class="profile-hero card mb-4">
+    <div>
+        <span class="hero-kicker">Personal Console</span>
+        <h1 class="text-warning fw-bold mb-2">Личный кабинет</h1>
+        <p class="text-secondary mb-0">Здесь остаются только материалы, к которым вы уже прикоснулись: начатые техники и сохранённые хроники.</p>
     </div>
-    <div class="col-md-8 mb-4">
-        <div class="card mb-4 p-3">
-            <h4 class="text-warning">Прогресс по техникам</h4>
-            <table class="table table-dark">
-                <tr><th>ID</th><th>Техника</th><th>Теория</th><th>Тест</th><th>Лаб.</th><th>Статус</th></tr>
-                {% for item in techniques_progress %}
-                <tr>
-                    <td>{{ item.technique.technique_id }}</td>
-                    <td><a href="{% url 'technique_detail' item.technique.id %}" class="text-white">{{ item.technique.name }}</a></td>
-                    <td>{{ item.theory_done }}/{{ item.theory_total }}</td>
-                    <td>{% if item.test_done %}✅{% else %}❌{% endif %}</td>
-                    <td>{% if item.lab_done %}✅{% else %}❌{% endif %}</td>
-                    <td>{% if item.is_complete %}<span class="badge bg-success">Освоена</span>{% else %}<span class="badge bg-warning text-dark">В процессе</span>{% endif %}</td>
-                </tr>
-                {% endfor %}
-            </table>
-        </div>
+    <div class="profile-user-card">
+        <i class="bi bi-person-circle"></i>
+        <strong>{{ user.username }}</strong>
+        <span>учебный профиль</span>
+    </div>
+</section>
+
+<div class="profile-metrics mb-4">
+    <div class="metric-card">
+        <span class="metric-label">Техники освоены</span>
+        <strong>{{ completed_techniques }}/{{ total_techniques }}</strong>
+        <small>{{ progress_percent }}% полного прохождения</small>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">В моей книге</span>
+        <strong>{{ tracked_techniques_count }}</strong>
+        <small>начатых или отмеченных техник</small>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">Практика</span>
+        <strong>{{ completed_practice }}</strong>
+        <small>практических работ выполнено</small>
+    </div>
+    <div class="metric-card">
+        <span class="metric-label">Хроники</span>
+        <strong>{{ read_stories }}/{{ total_stories }}</strong>
+        <small>{{ saved_stories_count }} в списке чтения</small>
     </div>
 </div>
+
+{% if continue_item %}
+    <section class="card profile-continue mb-4">
+        <div>
+            <span class="hero-kicker">Next Step</span>
+            <h2>{{ continue_item.technique.technique_id }} · {{ continue_item.technique.name }}</h2>
+            <p>Продолжите ближайшую начатую технику: теория {{ continue_item.theory_done }}/{{ continue_item.theory_total }}, тест и практика сохраняются в прогрессе.</p>
+        </div>
+        <a href="{% url 'techniques:technique_detail' continue_item.technique.id %}" class="btn btn-outline-info">Продолжить >_</a>
+    </section>
+{% endif %}
+
+<section class="profile-book card p-4">
+    <div class="profile-book-switch" role="tablist" aria-label="Разделы личного кабинета">
+        <button class="profile-book-button active" id="profile-tech-tab" data-bs-toggle="tab" data-bs-target="#profile-tech-pane" type="button" role="tab" aria-controls="profile-tech-pane" aria-selected="true">
+            <i class="bi bi-journal-code"></i>
+            <span>Книга техник</span>
+            <strong>{{ tracked_techniques_count }}</strong>
+        </button>
+        <button class="profile-book-button" id="profile-stories-tab" data-bs-toggle="tab" data-bs-target="#profile-stories-pane" type="button" role="tab" aria-controls="profile-stories-pane" aria-selected="false">
+            <i class="bi bi-book"></i>
+            <span>Книга хроник</span>
+            <strong>{{ saved_stories_count }}</strong>
+        </button>
+    </div>
+
+    <div class="tab-content profile-book-content">
+        <div class="tab-pane fade show active" id="profile-tech-pane" role="tabpanel" aria-labelledby="profile-tech-tab" tabindex="0">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h2 class="h4 text-warning mb-1">Отмеченные техники</h2>
+                    <p class="text-secondary mb-0">Показываются только техники, где уже есть прогресс: теория, тест или практическая работа.</p>
+                </div>
+            </div>
+
+            {% if tracked_techniques %}
+                <div class="profile-tech-list">
+                    {% for item in tracked_techniques %}
+                        <a href="{% url 'techniques:technique_detail' item.technique.id %}" class="profile-tech-row">
+                            <div>
+                                <strong>{{ item.technique.technique_id }}</strong>
+                                <span>{{ item.technique.name }}</span>
+                                <small>{{ item.technique.tactic.name }}</small>
+                            </div>
+                            <div class="profile-step-badges">
+                                <span class="{% if item.theory_done == item.theory_total %}done{% endif %}">Теория {{ item.theory_done }}/{{ item.theory_total }}</span>
+                                <span class="{% if item.test_done %}done{% endif %}">Тест</span>
+                                <span class="{% if item.lab_done %}done{% endif %}">Практика</span>
+                            </div>
+                            {% if item.is_complete %}
+                                <span class="module-status status-complete">Освоена</span>
+                            {% else %}
+                                <span class="module-status status-progress">В процессе</span>
+                            {% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-board">
+                    <p class="text-muted mb-0">Пока нет отмеченных техник. Откройте технику и отметьте теорию, пройдите тест или практику.</p>
+                </div>
+            {% endif %}
+        </div>
+
+        <div class="tab-pane fade" id="profile-stories-pane" role="tabpanel" aria-labelledby="profile-stories-tab" tabindex="0">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                <div>
+                    <h2 class="h4 text-info mb-1">Отмеченные хроники</h2>
+                    <p class="text-secondary mb-0">Здесь только хроники, которые вы прочитали или добавили в список чтения.</p>
+                </div>
+            </div>
+
+            {% if stories_progress %}
+                <div class="profile-story-list">
+                    {% for item in stories_progress %}
+                        <a href="{% url 'stories:story_detail' item.story.slug %}" class="profile-story-row">
+                            <span>{{ item.story.year }}</span>
+                            <strong>{{ item.story.title }}</strong>
+                            {% if item.is_read %}
+                                <small class="text-success">Прочитано</small>
+                            {% elif item.want_to_read %}
+                                <small class="text-warning">Хочу прочитать</small>
+                            {% endif %}
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                <div class="empty-board">
+                    <p class="text-muted mb-0">В книге хроник пока пусто. Добавьте историю в планы или отметьте её прочитанной.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
 {% endblock %}

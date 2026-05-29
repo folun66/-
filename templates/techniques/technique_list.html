@@ -1,39 +1,165 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% block content %}
-<h1 class="mb-4 text-warning">Матрица техник MITRE ATT&CK</h1>
-{% for tactic in tactics %}
-    <div class="card mb-4">
-        <div class="card-header bg-dark border-bottom border-secondary">
-            <h3 class="mb-0 text-info">{{ tactic.external_id }}: {{ tactic.name }}</h3>
-            <small class="text-muted">{{ tactic.description }}</small>
+<section class="library-hero library-command mb-4">
+    <div>
+        <span class="hero-kicker">MITRE ATT&CK Matrix</span>
+        <h1 class="text-warning fw-bold mb-2">Библиотека техник</h1>
+        <p class="text-secondary mb-0">Быстро найдите технику, отфильтруйте по тактике и откройте обучение без лишнего листания.</p>
+    </div>
+    <div class="library-metrics">
+        <div><strong>{{ total_techniques }}</strong><span>техник</span></div>
+        <div><strong>{{ tactics|length }}</strong><span>тактик</span></div>
+        <div><strong>{{ tactics|length }}</strong><span>разделов</span></div>
+    </div>
+</section>
+
+{% if tactics %}
+    <section class="library-control card mb-4">
+        <div class="library-search">
+            <i class="bi bi-search"></i>
+            <input type="search" id="techniqueSearch" class="form-control" placeholder="Поиск по ID, названию, тактике или платформе">
         </div>
-        <div class="card-body">
-            <div class="row">
-                {% for technique in tactic.mitretechnique_set.all %}
-                    <div class="col-md-4 mb-3">
-                        <div class="card h-100">
-                            <div class="card-body d-flex flex-column">
-                                <h5 class="card-title text-warning">{{ technique.technique_id }}</h5>
-                                <h6 class="card-subtitle mb-2 text-white">{{ technique.name }}</h6>
-                                <p class="card-text text-muted small">{{ technique.description|truncatewords:20 }}</p>
-                                <div class="mt-auto d-flex justify-content-between align-items-center">
-                                    <a href="{% url 'technique_detail' technique.id %}" class="btn btn-sm btn-outline-primary">Изучить</a>
+        <div class="library-filter-row" role="list" aria-label="Фильтры библиотеки">
+            <button type="button" class="filter-chip active" data-tech-filter="all">Все</button>
+            {% if user.is_authenticated %}
+                <button type="button" class="filter-chip" data-tech-filter="completed">Изучены</button>
+                <button type="button" class="filter-chip" data-tech-filter="progress">В процессе</button>
+                <button type="button" class="filter-chip" data-tech-filter="new">Новые</button>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="library-layout">
+        <aside class="library-side card">
+            <span class="side-label">Тактики</span>
+            <button type="button" class="tactic-filter active" data-tactic-filter="all">
+                <strong>Все тактики</strong>
+                <span>{{ total_techniques }}</span>
+            </button>
+            {% for tactic in tactics %}
+                <button type="button" class="tactic-filter" data-tactic-filter="tactic-{{ tactic.id }}">
+                    <strong>{{ tactic.name }}</strong>
+                    <span>{{ tactic.mitretechnique_set.all|length }}</span>
+                    <small>{{ tactic.external_id }}</small>
+                </button>
+            {% endfor %}
+        </aside>
+
+        <div class="library-results">
+            {% for tactic in tactics %}
+                <section class="tactic-section" data-tactic-section="tactic-{{ tactic.id }}">
+                    <div class="tactic-section-head">
+                        <div>
+                            <span class="tactic-id">{{ tactic.external_id }}</span>
+                            <h2>{{ tactic.name }}</h2>
+                        </div>
+                        <p>{{ tactic.description }}</p>
+                    </div>
+
+                    <div class="library-card-grid">
+                        {% for technique in tactic.mitretechnique_set.all %}
+                            <article
+                                class="technique-choice-card"
+                                data-tech-card
+                                data-tactic="tactic-{{ tactic.id }}"
+                                data-status="{% if user.is_authenticated and technique.progress.is_fully_complete %}completed{% elif user.is_authenticated and technique.progress %}progress{% else %}new{% endif %}"
+                                data-search="{{ technique.technique_id }} {{ technique.name }} {{ tactic.name }} {{ technique.platforms }}"
+                            >
+                                <div class="choice-card-top">
+                                    <span class="module-id">{{ technique.technique_id }}</span>
                                     {% if user.is_authenticated %}
-                                        {% if technique.progress.is_fully_complete %}<span class="badge bg-success">✅ Изучена</span>
-                                        {% elif technique.progress %}<span class="badge bg-warning text-dark">🔄 В процессе</span>
-                                        {% else %}<span class="badge bg-secondary">⬜ Не изучена</span>{% endif %}
+                                        {% if technique.progress.is_fully_complete %}
+                                            <span class="module-status status-complete">Изучена</span>
+                                        {% elif technique.progress %}
+                                            <span class="module-status status-progress">В процессе</span>
+                                        {% else %}
+                                            <span class="module-status">Новая</span>
+                                        {% endif %}
                                     {% endif %}
                                 </div>
-                            </div>
-                        </div>
+
+                                <h3>{{ technique.name }}</h3>
+                                <p>{{ technique.description|truncatewords:24 }}</p>
+
+                                <div class="module-meta">
+                                    {% if technique.platforms %}
+                                        <span><i class="bi bi-window"></i> {{ technique.platforms|truncatechars:24 }}</span>
+                                    {% endif %}
+                                </div>
+
+                                <a href="{% url 'techniques:technique_detail' technique.id %}" class="btn btn-outline-info mt-auto w-100">Открыть модуль >_</a>
+                            </article>
+                        {% endfor %}
                     </div>
-                {% empty %}
-                    <div class="col-12"><p class="text-muted">Нет техник для этой тактики.</p></div>
-                {% endfor %}
+                </section>
+            {% endfor %}
+
+            <div class="empty-board library-empty" id="techniqueEmpty" hidden>
+                <p class="text-muted mb-0">По этим фильтрам техник не найдено.</p>
             </div>
         </div>
-    </div>
-{% empty %}
-    <p>Тактик не найдено. Добавьте их через панель администратора.</p>
-{% endfor %}
+    </section>
+{% else %}
+    <section class="card p-4">
+        <p class="text-muted mb-0">Тактик не найдено. Добавьте их через панель администратора.</p>
+    </section>
+{% endif %}
+
+<script>
+(() => {
+    const search = document.getElementById('techniqueSearch');
+    const filterButtons = document.querySelectorAll('[data-tech-filter]');
+    const tacticButtons = document.querySelectorAll('[data-tactic-filter]');
+    const cards = document.querySelectorAll('[data-tech-card]');
+    const sections = document.querySelectorAll('[data-tactic-section]');
+    const empty = document.getElementById('techniqueEmpty');
+    let activeFilter = 'all';
+    let activeTactic = 'all';
+
+    const setActive = (buttons, attr, value) => {
+        buttons.forEach((button) => button.classList.toggle('active', button.dataset[attr] === value));
+    };
+
+    const applyFilters = () => {
+        const query = (search?.value || '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        cards.forEach((card) => {
+            const matchesSearch = !query || card.dataset.search.toLowerCase().includes(query);
+            const matchesTactic = activeTactic === 'all' || card.dataset.tactic === activeTactic;
+            const matchesFilter =
+                activeFilter === 'all' ||
+                card.dataset.status === activeFilter;
+            const visible = matchesSearch && matchesTactic && matchesFilter;
+            card.hidden = !visible;
+            if (visible) visibleCount += 1;
+        });
+
+        sections.forEach((section) => {
+            const hasVisibleCards = Array.from(section.querySelectorAll('[data-tech-card]')).some((card) => !card.hidden);
+            section.hidden = !hasVisibleCards;
+        });
+
+        if (empty) empty.hidden = visibleCount !== 0;
+    };
+
+    filterButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            activeFilter = button.dataset.techFilter;
+            setActive(filterButtons, 'techFilter', activeFilter);
+            applyFilters();
+        });
+    });
+
+    tacticButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            activeTactic = button.dataset.tacticFilter;
+            setActive(tacticButtons, 'tacticFilter', activeTactic);
+            applyFilters();
+        });
+    });
+
+    search?.addEventListener('input', applyFilters);
+})();
+</script>
 {% endblock %}

@@ -1,91 +1,361 @@
 ﻿{% extends 'base.html' %}
 
 {% block content %}
-<style>
-    .cyber-wrapper { background-color: #0d1117; color: #c9d1d9; padding: 20px; border-radius: 10px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.5); }
-    .cyber-title { color: #58a6ff; text-shadow: 0 0 10px rgba(88, 166, 255, 0.4); border-bottom: 2px solid #238636; padding-bottom: 10px; }
-    .cyber-card { background: #161b22; border: 1px solid #30363d; border-radius: 8px; box-shadow: inset 0 0 10px rgba(0,0,0,0.5); }
-    .nav-tabs .nav-link { color: #8b949e; border: 1px solid transparent; border-radius: 8px 8px 0 0; transition: 0.3s; }
-    .nav-tabs .nav-link:hover { color: #58a6ff; border-color: #30363d; }
-    .nav-tabs .nav-link.active { background-color: #161b22; color: #3fb950; border-color: #30363d #30363d #161b22; text-shadow: 0 0 5px rgba(63, 185, 80, 0.5); }
-    .text-theory { color: #d2a8ff; }
-    .btn-neon-green { background: transparent; border: 1px solid #3fb950; color: #3fb950; text-transform: uppercase; font-weight: bold; transition: 0.3s; }
-    .btn-neon-green:hover { background: #3fb950; color: #0d1117; box-shadow: 0 0 15px rgba(63, 185, 80, 0.6); }
-    .btn-neon-red { background: transparent; border: 1px solid #f85149; color: #f85149; text-transform: uppercase; font-weight: bold; transition: 0.3s; }
-    .btn-neon-red:hover { background: #f85149; color: #0d1117; box-shadow: 0 0 15px rgba(248, 81, 73, 0.6); }
-    .form-check-input:checked { background-color: #d2a8ff; border-color: #d2a8ff; box-shadow: 0 0 8px #d2a8ff; }
-    .cyber-code { background: #0d1117 !important; border-left: 4px solid #f0883e; color: #ff7b72 !important; }
-</style>
+<div class="row gy-4">
+    <div class="col-12">
+        <div class="card p-4 technique-hero">
+            <div class="d-flex flex-column flex-md-row justify-content-between gap-3 align-items-start">
+                <div>
+                    <div class="mb-2">
+                        <span class="badge bg-secondary">{{ technique.tactic.external_id }}</span>
+                        <span class="badge bg-info text-dark ms-2">{{ technique.tactic.name }}</span>
+                    </div>
+                    <h2 class="technique-title mb-2">{{ technique.technique_id }} · {{ technique.name }}</h2>
+                    {% if technique.platforms %}
+                        <p class="text-muted mb-1"><strong>Платформы:</strong> {{ technique.platforms }}</p>
+                    {% endif %}
+                    {% if technique.url %}
+                        <a href="{{ technique.url }}" target="_blank" rel="noreferrer" class="text-info">Открыть источник</a>
+                    {% endif %}
+                </div>
+                <div class="text-md-end">
+                    {% if current_story %}
+                        <a href="{% url 'stories:story_detail' current_story.slug %}" class="btn btn-outline-info btn-sm mb-2">
+                            Вернуться к хронике
+                        </a>
+                    {% elif related_stories %}
+                        <a href="#relatedStories" class="btn btn-outline-info btn-sm mb-2">Связанные хроники</a>
+                    {% endif %}
+                    <div><span class="badge bg-success status-badge">ID: {{ technique.id }}</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-xl-8">
+        <div class="card technique-workspace">
+            <div class="card-body p-0">
+                <ul class="nav nav-tabs technique-tabs px-3 pt-3" id="techniqueTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview-pane" type="button" role="tab" aria-controls="overview-pane" aria-selected="true">
+                            <i class="bi bi-journal-text me-2"></i>Обзор техники
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="test-tab" data-bs-toggle="tab" data-bs-target="#test-pane" type="button" role="tab" aria-controls="test-pane" aria-selected="false">
+                            <i class="bi bi-ui-checks me-2"></i>Тестовая проверка
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="lab-tab" data-bs-toggle="tab" data-bs-target="#lab-pane" type="button" role="tab" aria-controls="lab-pane" aria-selected="false">
+                            <i class="bi bi-terminal me-2"></i>Практическая работа
+                        </button>
+                    </li>
+                </ul>
 
-<div class="cyber-wrapper mt-3">
-    <div class="mb-4">
-        <h2 class="cyber-title"><i class="fas fa-biohazard"></i> {{ technique.technique_id }} : {{ technique.name }}</h2>
+                <div class="tab-content p-4" id="techniqueTabsContent">
+                    <div class="tab-pane fade show active" id="overview-pane" role="tabpanel" aria-labelledby="overview-tab" tabindex="0">
+                        {% if technique.description %}
+                            <section class="readable-panel mb-4">
+                                <h5 class="section-title">Описание</h5>
+                                <div class="readable-text">{{ technique.description|linebreaks }}</div>
+                            </section>
+                        {% endif %}
+
+                        {% if technique.theory_what or technique.theory_how or technique.theory_examples or technique.theory_defense %}
+                            <section class="readable-panel">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                                    <h5 class="section-title mb-0">Теоретическая часть</h5>
+                                    {% if user.is_authenticated %}
+                                        <form method="POST" action="{% url 'techniques:mark_theory' technique.id 'all' %}" class="m-0">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-outline-success btn-sm">
+                                                <i class="bi bi-check2-all me-1"></i>Отметить всю теорию
+                                            </button>
+                                        </form>
+                                    {% endif %}
+                                </div>
+
+                                {% if not user.is_authenticated %}
+                                    <p class="text-muted">Войдите в аккаунт, чтобы отмечать изученные разделы.</p>
+                                {% endif %}
+
+                                {% if technique.theory_what %}
+                                    <div class="theory-block">
+                                        <div class="theory-heading">
+                                            <h6>Что это такое?</h6>
+                                            {% if progress and progress.theory_what_completed %}
+                                                <span class="badge bg-success">Изучено</span>
+                                            {% elif user.is_authenticated %}
+                                                <form method="POST" action="{% url 'techniques:mark_theory' technique.id 'what' %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-outline-success btn-sm">Отметить изученным</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                        <div class="readable-text">{{ technique.theory_what|linebreaks }}</div>
+                                    </div>
+                                {% endif %}
+                                {% if technique.theory_how %}
+                                    <div class="theory-block">
+                                        <div class="theory-heading">
+                                            <h6>Как это работает?</h6>
+                                            {% if progress and progress.theory_how_completed %}
+                                                <span class="badge bg-success">Изучено</span>
+                                            {% elif user.is_authenticated %}
+                                                <form method="POST" action="{% url 'techniques:mark_theory' technique.id 'how' %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-outline-success btn-sm">Отметить изученным</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                        <div class="readable-text">{{ technique.theory_how|linebreaks }}</div>
+                                    </div>
+                                {% endif %}
+                                {% if technique.theory_examples %}
+                                    <div class="theory-block">
+                                        <div class="theory-heading">
+                                            <h6>Примеры реализации</h6>
+                                            {% if progress and progress.theory_examples_completed %}
+                                                <span class="badge bg-success">Изучено</span>
+                                            {% elif user.is_authenticated %}
+                                                <form method="POST" action="{% url 'techniques:mark_theory' technique.id 'examples' %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-outline-success btn-sm">Отметить изученным</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                        <div class="readable-text">{{ technique.theory_examples|linebreaks }}</div>
+                                    </div>
+                                {% endif %}
+                                {% if technique.theory_defense %}
+                                    <div class="theory-block mb-0">
+                                        <div class="theory-heading">
+                                            <h6>Методы защиты</h6>
+                                            {% if progress and progress.theory_defense_completed %}
+                                                <span class="badge bg-success">Изучено</span>
+                                            {% elif user.is_authenticated %}
+                                                <form method="POST" action="{% url 'techniques:mark_theory' technique.id 'defense' %}">
+                                                    {% csrf_token %}
+                                                    <button type="submit" class="btn btn-outline-success btn-sm">Отметить изученным</button>
+                                                </form>
+                                            {% endif %}
+                                        </div>
+                                        <div class="readable-text">{{ technique.theory_defense|linebreaks }}</div>
+                                    </div>
+                                {% endif %}
+                            </section>
+                        {% elif not technique.description %}
+                            <div class="readable-panel">
+                                <p class="text-muted mb-0">Описание техники отсутствует. Добавьте данные через админ-панель.</p>
+                            </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="tab-pane fade" id="test-pane" role="tabpanel" aria-labelledby="test-tab" tabindex="0">
+                        <section class="readable-panel">
+                            {% if questions %}
+                                <h5 class="section-title">Проверка знаний</h5>
+                                <p class="readable-lead">Выберите ответы и отправьте результат.</p>
+                                <form method="POST" action="{% url 'techniques:test_submit' technique.id %}">
+                                    {% csrf_token %}
+                                    {% for q in questions %}
+                                        <div class="question-card">
+                                            <h6>Вопрос {{ forloop.counter }}: {{ q.text }}</h6>
+                                            <div class="answer-list">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_A" value="A" required>
+                                                    <label class="form-check-label" for="q_{{ q.id }}_A">{{ q.option_a }}</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_B" value="B" required>
+                                                    <label class="form-check-label" for="q_{{ q.id }}_B">{{ q.option_b }}</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_C" value="C" required>
+                                                    <label class="form-check-label" for="q_{{ q.id }}_C">{{ q.option_c }}</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_D" value="D" required>
+                                                    <label class="form-check-label" for="q_{{ q.id }}_D">{{ q.option_d }}</label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    {% endfor %}
+                                    <button type="submit" class="btn btn-outline-success w-100 mt-2">
+                                        <i class="bi bi-check2-circle me-2"></i>Проверить ответы
+                                    </button>
+                                </form>
+                            {% else %}
+                                <p class="text-muted mb-0">Вопросы для этой техники еще не созданы.</p>
+                            {% endif %}
+                        </section>
+                    </div>
+
+                    <div class="tab-pane fade" id="lab-pane" role="tabpanel" aria-labelledby="lab-tab" tabindex="0">
+                        {% if lab_ready %}
+                            <section class="lab-workspace">
+                                <div class="lab-header">
+                                    <div>
+                                        <span class="lab-kicker">Практика</span>
+                                        <h5>Практическая работа: {{ technique.technique_id }}</h5>
+                                        <p>Разберите сценарий, изучите артефакт, выполните задания и отправьте флаг.</p>
+                                    </div>
+                                    {% if progress and progress.lab_completed %}
+                                        <span class="lab-status lab-status-done">Выполнена</span>
+                                    {% else %}
+                                        <span class="lab-status">В работе</span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="lab-grid">
+                                    <div class="lab-panel">
+                                        <h6><i class="bi bi-briefcase me-2"></i>Брифинг</h6>
+                                        {% if technique.lab_scenario %}
+                                            <div class="readable-text">{{ technique.lab_scenario|linebreaks }}</div>
+                                        {% else %}
+                                            <p class="text-muted mb-0">Брифинг пока не заполнен.</p>
+                                        {% endif %}
+                                    </div>
+                                    <div class="lab-panel">
+                                        <h6><i class="bi bi-bullseye me-2"></i>Цель</h6>
+                                        <p class="readable-text mb-0">Найдите ключевой индикатор, который подтверждает понимание техники, и сдайте его как флаг.</p>
+                                    </div>
+                                </div>
+
+                                <div class="lab-panel">
+                                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+                                        <h6 class="mb-0"><i class="bi bi-list-check me-2"></i>План выполнения</h6>
+                                        <span class="badge bg-info text-dark">{{ lab_steps|length|default:3 }} шага</span>
+                                    </div>
+                                    <div class="lab-steps">
+                                        {% if lab_steps %}
+                                            {% for step in lab_steps %}
+                                                <div class="lab-step">
+                                                    <span>{{ forloop.counter }}</span>
+                                                    <p>{{ step }}</p>
+                                                </div>
+                                            {% endfor %}
+                                        {% else %}
+                                            <div class="lab-step"><span>1</span><p>Прочитайте брифинг и определите, какую технику нужно распознать.</p></div>
+                                            <div class="lab-step"><span>2</span><p>Изучите артефакт ниже: код, журнал, конфигурацию или фрагмент атаки.</p></div>
+                                            <div class="lab-step"><span>3</span><p>Сформулируйте флаг и отправьте его на проверку.</p></div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+
+                                {% if technique.lab_code %}
+                                    <div class="lab-panel">
+                                        <h6><i class="bi bi-file-earmark-code me-2"></i>Артефакт для анализа</h6>
+                                        <pre class="cyber-code lab-artifact p-3 rounded"><code>{{ technique.lab_code }}</code></pre>
+                                    </div>
+                                {% endif %}
+
+                                <div class="lab-grid">
+                                    <div class="lab-panel">
+                                        <h6><i class="bi bi-shield-check me-2"></i>Критерии сдачи</h6>
+                                        <ul class="lab-checklist">
+                                            <li>Вы нашли ключевой признак техники.</li>
+                                            <li>Ответ совпадает с ожидаемым флагом.</li>
+                                            <li>После сдачи прогресс практической работы сохранится в профиле.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="lab-panel">
+                                        <h6><i class="bi bi-lightbulb me-2"></i>Подсказка</h6>
+                                        <p class="readable-text mb-0">Сначала сопоставьте артефакт с разделами “Как это работает?” и “Примеры реализации”, затем проверьте, что ответ относится именно к этой технике.</p>
+                                    </div>
+                                </div>
+
+                                <form method="POST" action="{% url 'techniques:lab_submit' technique.id %}" class="lab-submit-panel">
+                                    {% csrf_token %}
+                                    <label for="lab_answer" class="form-label">Флаг или ответ</label>
+                                    <div class="lab-submit-row">
+                                        <input type="text" id="lab_answer" name="lab_answer" class="form-control" placeholder="flag{...}" required>
+                                        <button type="submit" class="btn btn-outline-danger">
+                                            <i class="bi bi-send-check me-2"></i>Сдать практическую работу
+                                        </button>
+                                    </div>
+                                </form>
+                            </section>
+                        {% else %}
+                            <section class="readable-panel">
+                                <p class="text-muted mb-0">Практическая часть для этой техники ещё не настроена.</p>
+                            </section>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
     </div>
 
-    <ul class="nav nav-tabs" id="techniqueTab" role="tablist">
-        <li class="nav-item" role="presentation">
-            <button class="nav-link active" id="desc-tab" data-bs-toggle="tab" data-bs-target="#desc-pane" type="button" role="tab">Описание</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="test-tab" data-bs-toggle="tab" data-bs-target="#test-pane" type="button" role="tab">Тестирование</button>
-        </li>
-        <li class="nav-item" role="presentation">
-            <button class="nav-link" id="labs-tab" data-bs-toggle="tab" data-bs-target="#labs-pane" type="button" role="tab">Лабораторные</button>
-        </li>
-    </ul>
-
-    <div class="tab-content mt-4" id="techniqueTabContent">
-        <div class="tab-pane fade show active" id="desc-pane" role="tabpanel">
-            <div class="card cyber-card p-4">
-                {% if technique.description %}<p class="lead">{{ technique.description|linebreaks }}</p><hr style="border-color: #30363d;">{% endif %}
-                {% if technique.theory_what %}<h4 class="text-theory mt-3">Что это такое?</h4><p>{{ technique.theory_what|linebreaks }}</p>{% endif %}
-                {% if technique.theory_how %}<h4 class="text-theory mt-4">Как это работает?</h4><p>{{ technique.theory_how|linebreaks }}</p>{% endif %}
-                {% if technique.theory_examples %}<h4 class="text-theory mt-4">Примеры реализации</h4><p>{{ technique.theory_examples|linebreaks }}</p>{% endif %}
-                {% if technique.theory_defense %}<h4 class="text-theory mt-4">Методы защиты</h4><p>{{ technique.theory_defense|linebreaks }}</p>{% endif %}
-            </div>
+    <div class="col-xl-4">
+        <div class="card p-4 mb-4">
+            <h5 class="section-title mb-3">Статус изучения</h5>
+            <ul class="list-group list-group-flush mb-3">
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Теория
+                    <span class="badge bg-info text-dark">{{ progress.theory_progress_count|default:0 }}/4</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Тест
+                    <span class="badge {% if progress and progress.test_completed %}bg-success{% else %}bg-secondary{% endif %}">{% if progress and progress.test_completed %}Пройден{% else %}Не пройден{% endif %}</span>
+                </li>
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    Практическая работа
+                    <span class="badge {% if progress and progress.lab_completed %}bg-success{% else %}bg-secondary{% endif %}">{% if progress and progress.lab_completed %}Пройдена{% else %}Не пройдена{% endif %}</span>
+                </li>
+            </ul>
+            {% if progress %}
+                <p class="text-muted mb-0">Последний результат теста: {{ progress.test_score }} баллов.</p>
+            {% else %}
+                <p class="text-muted mb-0">Войдите, чтобы отслеживать прогресс.</p>
+            {% endif %}
         </div>
-        
-        <div class="tab-pane fade" id="test-pane" role="tabpanel">
-            <div class="card cyber-card p-4">
-                {% if questions %}
-                    <form method="POST" action="{% url 'test_submit' technique.id %}">
-                        {% csrf_token %}
-                        {% for q in questions %}
-                            <div class="mb-4 p-3 rounded" style="background: rgba(255,255,255,0.02); border: 1px solid #30363d;">
-                                <h5 class="mb-3 text-info">Вопрос {{ forloop.counter }}: {{ q.text }}</h5>
-                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_A" value="A" required><label class="form-check-label" for="q_{{ q.id }}_A">{{ q.option_a }}</label></div>
-                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_B" value="B" required><label class="form-check-label" for="q_{{ q.id }}_B">{{ q.option_b }}</label></div>
-                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_C" value="C" required><label class="form-check-label" for="q_{{ q.id }}_C">{{ q.option_c }}</label></div>
-                                <div class="form-check my-2"><input class="form-check-input" type="radio" name="question_{{ q.id }}" id="q_{{ q.id }}_D" value="D" required><label class="form-check-label" for="q_{{ q.id }}_D">{{ q.option_d }}</label></div>
-                            </div>
+
+        {% if technique.url %}
+            <div class="card p-4 mb-4 source-card">
+                <h5 class="section-title mb-3">Источник</h5>
+                <p class="readable-small mb-3">Основная справка по технике в базе MITRE ATT&CK. Используйте ее как внешнюю проверку терминов, платформ и защитных мер.</p>
+                <a href="{{ technique.url }}" target="_blank" rel="noreferrer" class="btn btn-outline-info w-100">
+                    <i class="bi bi-box-arrow-up-right me-2"></i>Открыть MITRE ATT&CK
+                </a>
+            </div>
+        {% endif %}
+
+        <div class="card p-4 mb-4">
+            <h5 class="section-title mb-3">Дополнительно</h5>
+            {% if related_stories %}
+                <div class="mb-3" id="relatedStories">
+                    <h6 class="text-info">Связанные хроники</h6>
+                    <div class="related-story-list">
+                        {% for story in related_stories %}
+                            <a
+                                href="{% url 'stories:story_detail' story.slug %}"
+                                class="related-story-item {% if current_story and current_story.id == story.id %}related-story-current{% endif %}"
+                            >
+                                <span>{{ story.year }}</span>
+                                <strong>{{ story.title }}</strong>
+                                {% if current_story and current_story.id == story.id %}
+                                    <small>текущая хроника</small>
+                                {% endif %}
+                            </a>
                         {% endfor %}
-                        <button type="submit" class="btn btn-neon-green w-100 mt-2">Проверить ответы</button>
-                    </form>
-                {% else %}
-                    <p class="text-muted text-center my-4">Сектор чист. Вопросы еще не загружены.</p>
-                {% endif %}
-            </div>
-        </div>
-
-        <div class="tab-pane fade" id="labs-pane" role="tabpanel">
-            <div class="card cyber-card p-4">
-                {% if technique.lab_scenario or technique.lab_task %}
-                    {% if technique.lab_scenario %}<h4 style="color: #ff7b72;">Брифинг сценария:</h4><p>{{ technique.lab_scenario|linebreaks }}</p>{% endif %}
-                    {% if technique.lab_code %}<h5 class="text-info mt-4">Исследуемый уязвимый код:</h5><pre class="cyber-code p-3 rounded"><code>{{ technique.lab_code }}</code></pre>{% endif %}
-                    {% if technique.lab_task %}<h5 class="mt-4" style="color: #f0883e;">Задача оператора:</h5><p>{{ technique.lab_task|linebreaks }}</p>{% endif %}
-                    
-                    <form method="POST" action="{% url 'lab_submit' technique.id %}" class="mt-5 p-3 rounded" style="border: 1px solid #f85149; background: rgba(248,81,73,0.05);">
-                        {% csrf_token %}
-                        <div class="mb-3">
-                            <label for="lab_answer" class="form-label text-light font-monospace">Введи полученный флаг (Payload):</label>
-                            <input type="text" class="form-control bg-dark text-light border-danger" id="lab_answer" name="lab_answer" required placeholder="flag{...} или код">
-                        </div>
-                        <button type="submit" class="btn btn-neon-red">Инжект решения</button>
-                    </form>
-                {% else %}
-                    <p class="text-muted text-center my-4">Виртуальная лаборатория пока не развернута администратором.</p>
-                {% endif %}
-            </div>
+                    </div>
+                </div>
+            {% endif %}
+            {% if technique.platforms %}
+                <div class="mb-3">
+                    <h6 class="text-info">Платформы</h6>
+                    <p class="mb-0 readable-small">{{ technique.platforms }}</p>
+                </div>
+            {% endif %}
+            {% if technique.url %}
+                <div>
+                    <h6 class="text-info">Источник</h6>
+                    <a href="{{ technique.url }}" target="_blank" rel="noreferrer" class="text-info">Открыть внешнюю ссылку</a>
+                </div>
+            {% endif %}
         </div>
     </div>
 </div>
+{% endblock %}
+

@@ -16,7 +16,7 @@
                     </div>
                 {% endif %}
 
-                <form method="post" action="{% url 'login' %}">
+                <form method="post" action="{% url 'users:login' %}">
                     {% csrf_token %}
                     
                     <div class="mb-4">
@@ -38,7 +38,7 @@
 
                 <div class="text-center mt-4 pt-3 border-top border-secondary">
                     <span class="text-secondary small">Нет учетной записи? </span>
-                    <a href="/users/register/" class="text-warning text-decoration-none small fw-bold">Получить доступ</a>
+                    <a href="{% url 'users:register' %}" class="text-warning text-decoration-none small fw-bold">Получить доступ</a>
                 </div>
             </div>
         </div>

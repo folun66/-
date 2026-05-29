@@ -11,7 +11,8 @@ class MitreTacticAdmin(admin.ModelAdmin):
 
 @admin.register(MitreTechnique)
 class MitreTechniqueAdmin(admin.ModelAdmin): 
-    list_display = ('technique_id', 'name', 'tactic')
+    list_display = ('technique_id', 'name', 'tactic', 'url')
+    search_fields = ('technique_id', 'name', 'url')
     inlines = [QuizQuestionInline]  # МАГИЯ: Встраиваем вопросы прямо в технику!
 
 @admin.register(UserTechniqueProgress)

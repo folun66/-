@@ -1,41 +1,118 @@
-﻿{% extends 'base.html' %}
+{% extends 'base.html' %}
 {% block content %}
 <div class="mb-4">
-    <a href="/" class="btn btn-outline-secondary">&larr; Вернуться на главную</a>
+    <a href="{% url 'stories:story_list' %}" class="btn btn-outline-secondary">&larr; Вернуться в хроники</a>
 </div>
 
-<div class="card bg-dark border-secondary shadow mb-5">
+<div class="card shadow mb-4 story-hero-card">
     <div class="card-body p-4">
-        <h1 class="text-warning fw-bold mb-1">{{ story.title }}</h1>
-        <p class="text-secondary mb-4"><i class="bi bi-calendar-event"></i> Год инцидента: {{ story.year }}</p>
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-3">
+            <div>
+                <span class="hero-kicker">Incident Chronicle</span>
+                <h1 class="text-warning fw-bold mb-0">{{ story.title }}</h1>
+            </div>
 
-        <h4 class="text-info mt-4 border-bottom border-secondary pb-2">Предыстория</h4>
-        <p class="text-light" style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.6;">{{ story.background }}</p>
+            {% if user.is_authenticated %}
+            <div class="d-flex gap-2 flex-wrap">
+                <form action="{% url 'stories:toggle_want_to_read' story.slug %}" method="post" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if want_to_read %}btn-warning{% else %}btn-outline-warning{% endif %}">
+                        <i class="bi bi-bookmark"></i> {% if want_to_read %}В планах{% else %}Хочу прочитать{% endif %}
+                    </button>
+                </form>
+                <form action="{% url 'stories:mark_story_read' story.slug %}" method="post" class="m-0">
+                    {% csrf_token %}
+                    <button type="submit" class="btn {% if is_read %}btn-success{% else %}btn-outline-success{% endif %}">
+                        <i class="bi bi-check-circle"></i> {% if is_read %}Прочитано{% else %}Отметить как прочитанное{% endif %}
+                    </button>
+                </form>
+            </div>
+            {% endif %}
+        </div>
 
-        <h4 class="text-info mt-4 border-bottom border-secondary pb-2">Как это было</h4>
-        <p class="text-light" style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.6;">{{ story.what_happened }}</p>
-
-        <h4 class="text-info mt-4 border-bottom border-secondary pb-2">Последствия</h4>
-        <p class="text-light" style="white-space: pre-wrap; font-size: 1.1rem; line-height: 1.6;">{{ story.impact }}</p>
+        <p class="text-secondary mb-0"><i class="bi bi-calendar-event"></i> Год инцидента: {{ story.year }}</p>
     </div>
 </div>
 
-{% if story.mitretechnique_set.all %}
+{% if related_techniques %}
+    <section class="attack-map card p-4 mb-4">
+        <div class="attack-map-head">
+            <div>
+                <span class="hero-kicker">Attack Route</span>
+                <h3>Маршрут атаки</h3>
+                <p>Техники расположены по порядку тактик MITRE ATT&CK. Каждый борд открывает подробную теорию, тест и лабораторную.</p>
+            </div>
+            <span class="attack-map-counter">{{ related_techniques|length }} техник</span>
+        </div>
+
+        <div class="attack-node-track">
+            {% for tech in related_techniques %}
+                <a
+                    href="{% url 'techniques:technique_detail' tech.id %}?from_story={{ story.slug }}"
+                    class="attack-node {% if tech.route_status == 'completed' %}attack-node-done{% elif tech.route_status == 'progress' %}attack-node-progress{% endif %}"
+                >
+                    {% if forloop.first %}
+                        <span class="attack-node-start">Старт</span>
+                    {% endif %}
+                    {% if user.is_authenticated %}
+                        <span class="attack-node-status {% if tech.route_status == 'completed' %}attack-node-status-done{% elif tech.route_status == 'progress' %}attack-node-status-progress{% endif %}">
+                            {% if tech.route_status == 'completed' %}
+                                <i class="bi bi-check2"></i>
+                            {% elif tech.route_status == 'progress' %}
+                                <i class="bi bi-hourglass-split"></i>
+                            {% else %}
+                                <i class="bi bi-circle"></i>
+                            {% endif %}
+                        </span>
+                    {% endif %}
+                    <strong>{{ tech.technique_id }}</strong>
+                    <b>{{ tech.name }}</b>
+                    <em>{{ tech.tactic.name }}</em>
+                    {% if user.is_authenticated %}
+                        <span class="attack-node-progress-label">{{ tech.route_status_label }}</span>
+                    {% endif %}
+                    <small>{{ tech.description|truncatewords:12 }}</small>
+                </a>
+            {% endfor %}
+        </div>
+    </section>
+{% endif %}
+
+<div class="card shadow mb-5">
+    <div class="card-body p-4">
+        <section class="readable-panel mb-4">
+            <h4 class="section-title">Предыстория</h4>
+            <div class="readable-text">{{ story.background|linebreaks }}</div>
+        </section>
+
+        <section class="readable-panel mb-4">
+            <h4 class="section-title">Как это было</h4>
+            <div class="readable-text">{{ story.what_happened|linebreaks }}</div>
+        </section>
+
+        <section class="readable-panel mb-0">
+            <h4 class="section-title">Последствия</h4>
+            <div class="readable-text">{{ story.impact|linebreaks }}</div>
+        </section>
+    </div>
+</div>
+
+{% if related_techniques %}
     <div class="mb-5">
-        <h3 class="text-danger fw-bold mb-3"><span class="me-2">⚡</span>Изучить техники из этой истории:</h3>
+        <h3 class="text-danger fw-bold mb-3"><i class="bi bi-lightning-charge me-2"></i>Связанные техники</h3>
         <div class="row g-4">
-            {% for tech in story.mitretechnique_set.all %}
+            {% for tech in related_techniques %}
             <div class="col-md-6">
-                <div class="card h-100 bg-black border-danger shadow-sm" style="transition: transform 0.2s;">
+                <div class="card h-100 shadow-sm">
                     <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div class="d-flex justify-content-between align-items-start gap-3 mb-2">
                             <h5 class="card-title text-warning fw-bold mb-0">{{ tech.technique_id }}</h5>
-                            <span class="badge bg-secondary">{{ tech.tactic.name }}</span>
+                            <span class="badge bg-info text-dark">{{ tech.tactic.name }}</span>
                         </div>
                         <h6 class="text-info mb-3">{{ tech.name }}</h6>
                         <p class="card-text text-muted small flex-grow-1">{{ tech.description|truncatewords:20 }}</p>
-                        <a href="{% url 'technique_detail' tech.id %}" class="btn btn-outline-danger w-100 fw-bold font-monospace mt-3">
-                            ПЕРЕЙТИ К ТЕХНИКЕ >_
+                        <a href="{% url 'techniques:technique_detail' tech.id %}?from_story={{ story.slug }}" class="btn btn-outline-danger w-100 fw-bold mt-3">
+                            Перейти к технике >_
                         </a>
                     </div>
                 </div>
@@ -44,5 +121,4 @@
         </div>
     </div>
 {% endif %}
-
 {% endblock %}

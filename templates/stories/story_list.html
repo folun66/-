@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% block content %}
+<section class="library-hero library-command mb-4">
+    <div>
+        <span class="hero-kicker">Incident Chronicles</span>
+        <h1 class="text-warning fw-bold mb-2">Хроники кибератак</h1>
+        <p class="text-secondary mb-0">Выбирайте историю по году, статусу чтения или маршруту техник. Карточка сразу показывает, из каких этапов состоит атака.</p>
+    </div>
+    <div class="library-metrics">
+        <div><strong>{{ stories_data|length }}</strong><span>историй</span></div>
+        <div><strong>{{ years|length }}</strong><span>лет</span></div>
+        <div><strong>{{ read_stories_count }}</strong><span>прочитано</span></div>
+    </div>
+</section>
+
+<section class="library-control card mb-4">
+    <div class="library-search">
+        <i class="bi bi-search"></i>
+        <input type="search" id="storySearch" class="form-control" placeholder="Поиск по названию, году, описанию или технике">
+    </div>
+    <div class="library-filter-row" role="list" aria-label="Фильтры хроник">
+        <button type="button" class="filter-chip active" data-story-filter="all">Все</button>
+        {% for year in years %}
+            <button type="button" class="filter-chip" data-story-filter="year-{{ year }}">{{ year }}</button>
+        {% endfor %}
+        {% if user.is_authenticated %}
+            <button type="button" class="filter-chip" data-story-filter="read">Прочитано</button>
+            <button type="button" class="filter-chip" data-story-filter="want">В планах</button>
+        {% endif %}
+    </div>
+</section>
+
+<section class="chronicle-board">
+    <div class="chronicle-column card">
+        <div class="chronicle-column-head">
+            <span class="hero-kicker">Selection</span>
+            <h2>Каталог историй</h2>
+            <p>Открывайте хронику, если хотите увидеть полный маршрут атаки и связанные техники.</p>
+        </div>
+
+        <div class="chronicle-list">
+            {% for item in stories_data %}
+                <article
+                    class="chronicle-card"
+                    data-story-card
+                    data-status="{{ item.status|default:'new' }}"
+                    data-year="year-{{ item.story.year }}"
+                    data-search="{{ item.story.title }} {{ item.story.year }} {{ item.story.background }} {% for tech in item.route_techniques %}{{ tech.technique_id }} {{ tech.name }} {{ tech.tactic.name }} {% endfor %}"
+                >
+                    <div class="chronicle-card-top">
+                        <span class="story-year">{{ item.story.year }}</span>
+                        {% if item.status == 'read' %}
+                            <span class="module-status status-complete">Прочитано</span>
+                        {% elif item.status == 'want' %}
+                            <span class="module-status status-progress">В планах</span>
+                        {% else %}
+                            <span class="module-status">Новая</span>
+                        {% endif %}
+                    </div>
+
+                    <h3>{{ item.story.title }}</h3>
+                    <p>{{ item.story.background|truncatewords:25 }}</p>
+
+                    {% if item.route_techniques %}
+                        <div class="mini-route" aria-label="Маршрут атаки">
+                            {% for tech in item.route_techniques %}
+                                <span>{{ tech.technique_id }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="chronicle-card-actions">
+                        <span>{{ item.route_techniques|length }} техник в маршруте</span>
+                        <a href="{% url 'stories:story_detail' item.story.slug %}" class="btn btn-outline-danger">Открыть >_</a>
+                    </div>
+                </article>
+            {% empty %}
+                <div class="empty-board">
+                    <p class="text-muted mb-0">Историй пока нет.</p>
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="empty-board library-empty" id="storyEmpty" hidden>
+            <p class="text-muted mb-0">По этим фильтрам хроник не найдено.</p>
+        </div>
+    </div>
+
+    <aside class="chronicle-aside card">
+        <span class="hero-kicker">Reading Desk</span>
+        <h2>Быстрый обзор</h2>
+        <div class="chronicle-aside-grid">
+            <div>
+                <strong>{{ stories_data|length }}</strong>
+                <span>материалов в базе</span>
+            </div>
+            <div>
+                <strong>{{ saved_stories_count }}</strong>
+                <span>в личном списке</span>
+            </div>
+            <div>
+                <strong>{{ read_stories_count }}</strong>
+                <span>уже прочитано</span>
+            </div>
+        </div>
+
+        <div class="year-rail">
+            <h3>Годы инцидентов</h3>
+            {% for year in years %}
+                <button type="button" class="year-jump" data-story-filter="year-{{ year }}">{{ year }}</button>
+            {% endfor %}
+        </div>
+    </aside>
+</section>
+
+<script>
+(() => {
+    const search = document.getElementById('storySearch');
+    const filterButtons = document.querySelectorAll('[data-story-filter]');
+    const cards = document.querySelectorAll('[data-story-card]');
+    const empty = document.getElementById('storyEmpty');
+    let activeFilter = 'all';
+
+    const setActive = () => {
+        filterButtons.forEach((button) => {
+            button.classList.toggle('active', button.dataset.storyFilter === activeFilter);
+        });
+    };
+
+    const applyFilters = () => {
+        const query = (search?.value || '').trim().toLowerCase();
+        let visibleCount = 0;
+
+        cards.forEach((card) => {
+            const matchesSearch = !query || card.dataset.search.toLowerCase().includes(query);
+            const matchesFilter =
+                activeFilter === 'all' ||
+                card.dataset.year === activeFilter ||
+                card.dataset.status === activeFilter;
+            const visible = matchesSearch && matchesFilter;
+            card.hidden = !visible;
+            if (visible) visibleCount += 1;
+        });
+
+        if (empty) empty.hidden = visibleCount !== 0;
+    };
+
+    filterButtons.forEach((button) => {
+        button.addEventListener('click', () => {
+            activeFilter = button.dataset.storyFilter;
+            setActive();
+            applyFilters();
+        });
+    });
+
+    search?.addEventListener('input', applyFilters);
+})();
+</script>
+{% endblock %}
